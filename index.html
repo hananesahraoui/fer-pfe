@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1E3A5F">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Test Émotions">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Test Émotions — PFE Gharb-Chrarda</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;900&family=Nunito:wght@400;700;900&display=swap');
+
+  :root {
+    --bg: #FDF6EC; --card: #FFFFFF; --text: #1C1917;
+    --muted: #78716C; --border: #E7E5E4; --primary: #1E3A5F;
+    --joy:#F59E0B; --sad:#3B82F6; --anger:#EF4444;
+    --fear:#8B5CF6; --disgust:#10B981; --surprise:#F97316; --neutral:#6B7280;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { font-family:'Nunito','Tajawal',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; overflow-x:hidden; }
+
+  .screen { display:none; min-height:100vh; flex-direction:column; }
+  .screen.active { display:flex; }
+
+  /* ACCUEIL */
+  #screen-accueil { background:linear-gradient(160deg,#1E3A5F 0%,#2D5986 50%,#1E3A5F 100%); align-items:center; justify-content:center; padding:32px 24px; }
+  .accueil-card { background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.15); border-radius:28px; padding:40px 36px; width:100%; max-width:520px; backdrop-filter:blur(12px); }
+  .logo { font-size:64px; text-align:center; margin-bottom:8px; }
+  .accueil-title { font-size:26px; font-weight:900; color:white; text-align:center; line-height:1.3; margin-bottom:6px; }
+  .accueil-sub { font-size:14px; color:rgba(255,255,255,0.6); text-align:center; margin-bottom:28px; }
+  .form-group { margin-bottom:16px; }
+  .form-label { font-size:13px; color:rgba(255,255,255,0.7); margin-bottom:6px; display:block; }
+  .form-input { width:100%; padding:14px 16px; font-size:16px; background:rgba(255,255,255,0.1); border:1px solid rgba(255,255,255,0.2); border-radius:12px; color:white; font-family:inherit; outline:none; transition:border .2s; }
+  .form-input:focus { border-color:rgba(255,255,255,0.6); }
+  .form-input::placeholder { color:rgba(255,255,255,0.3); }
+  .form-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  .btn-start { width:100%; margin-top:24px; padding:18px; font-size:20px; font-weight:900; font-family:inherit; background:var(--joy); color:white; border:none; border-radius:16px; cursor:pointer; transition:transform .15s,box-shadow .15s; box-shadow:0 8px 24px rgba(245,158,11,.4); }
+  .btn-start:hover { transform:translateY(-2px); }
+
+  /* INSTRUCTIONS */
+  #screen-instructions { background:var(--bg); align-items:center; justify-content:center; padding:32px 24px; }
+  .instr-wrap { max-width:560px; width:100%; }
+  .instr-title { font-size:28px; font-weight:900; color:var(--primary); margin-bottom:24px; text-align:center; }
+  .instr-item { display:flex; align-items:center; gap:16px; background:white; border-radius:16px; padding:16px 20px; margin-bottom:12px; box-shadow:0 2px 8px rgba(0,0,0,.06); }
+  .instr-num { width:44px; height:44px; border-radius:50%; background:var(--primary); color:white; font-size:20px; font-weight:900; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+  .instr-text { font-size:17px; font-weight:700; line-height:1.4; }
+  .instr-arabic { font-size:15px; color:var(--muted); font-family:'Tajawal',sans-serif; direction:rtl; }
+  .btn-next { width:100%; margin-top:24px; padding:20px; font-size:20px; font-weight:900; font-family:inherit; background:var(--primary); color:white; border:none; border-radius:16px; cursor:pointer; transition:transform .15s,background .2s; }
+  .btn-next:hover { background:#2D5986; transform:translateY(-1px); }
+
+  /* TEST HEADER */
+  #screen-test { background:var(--bg); padding:0; }
+  .test-header { background:var(--primary); padding:14px 20px; display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .test-progress-text { color:rgba(255,255,255,.7); font-size:13px; }
+  .test-progress-num { color:white; font-size:18px; font-weight:900; }
+  .progress-bar-wrap { flex:1; height:8px; background:rgba(255,255,255,.2); border-radius:99px; overflow:hidden; }
+  .progress-bar-fill { height:100%; background:var(--joy); border-radius:99px; transition:width .4s ease; }
+  .phase-badge { background:rgba(255,255,255,.15); color:white; font-size:12px; font-weight:700; padding:4px 12px; border-radius:99px; white-space:nowrap; }
+
+  /* TEST BODY */
+  .test-body { flex:1; display:flex; flex-direction:column; align-items:center; padding:16px 12px 8px; gap:12px; }
+
+  /* STIMULUS — grand visage */
+  .stimulus-zone { width:100%; max-width:320px; background:white; border-radius:20px; box-shadow:0 8px 32px rgba(0,0,0,.12); overflow:hidden; flex-shrink:0; }
+  .stimulus-img { width:100%; aspect-ratio:1; object-fit:cover; display:block; background:#E5E7EB; }
+  .stimulus-placeholder { width:100%; aspect-ratio:1; display:flex; align-items:center; justify-content:center; background:linear-gradient(135deg,#E5E7EB,#D1D5DB); font-size:140px; }
+
+  /* TIMER BAR */
+  .timer-row { width:100%; max-width:320px; display:flex; align-items:center; gap:10px; }
+  .timer-bar-wrap { flex:1; height:10px; background:#E5E7EB; border-radius:99px; overflow:hidden; }
+  .timer-bar-fill { height:100%; border-radius:99px; background:var(--joy); transition:width .1s linear; }
+  .timer-label { font-size:22px; font-weight:900; color:var(--primary); min-width:42px; text-align:right; }
+
+  /* BOUTON PASSER */
+  .btn-passer { background:white; border:2px solid #E5E7EB; border-radius:12px; padding:10px 20px; font-size:15px; font-weight:700; font-family:inherit; color:var(--muted); cursor:pointer; transition:border-color .2s,color .2s; }
+  .btn-passer:hover { border-color:var(--primary); color:var(--primary); }
+
+  /* GRILLE RÉPONSES — emoji grand, sans texte */
+  .answers-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; width:100%; max-width:580px; }
+  .answer-btn {
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:10px 4px 12px; border-radius:16px; border:3px solid transparent;
+    cursor:pointer; transition:transform .15s,box-shadow .15s,border-color .15s;
+    background:white; box-shadow:0 4px 12px rgba(0,0,0,.08);
+    min-height:120px; gap:0;
+  }
+  .answer-btn:hover { transform:translateY(-4px) scale(1.05); box-shadow:0 12px 28px rgba(0,0,0,.15); }
+  .answer-btn:active { transform:scale(.97); }
+  .answer-btn.selected { border-color:var(--btn-color,#000); transform:scale(.97); }
+  .answer-emoji { font-size:52px; line-height:1; }
+
+  /* FEEDBACK */
+  #screen-feedback { align-items:center; justify-content:center; padding:32px; }
+  .feedback-card { text-align:center; max-width:400px; background:white; border-radius:28px; padding:48px 32px; box-shadow:0 16px 48px rgba(0,0,0,.1); }
+  .feedback-icon { font-size:90px; margin-bottom:16px; }
+  .feedback-title { font-size:32px; font-weight:900; margin-bottom:8px; }
+  .feedback-sub { font-size:17px; color:var(--muted); }
+  .feedback-correct-emotion { margin-top:20px; padding:16px; border-radius:16px; font-size:22px; font-weight:900; display:none; }
+
+  /* RÉSULTATS */
+  #screen-resultats { background:var(--bg); padding:32px 24px; align-items:center; justify-content:flex-start; overflow-y:auto; }
+  .results-wrap { max-width:560px; width:100%; }
+  .results-title { font-size:28px; font-weight:900; color:var(--primary); text-align:center; margin-bottom:8px; }
+  .results-sub { font-size:14px; color:var(--muted); text-align:center; margin-bottom:24px; }
+  .score-big { background:var(--primary); border-radius:24px; padding:32px; text-align:center; margin-bottom:20px; color:white; }
+  .score-pct { font-size:64px; font-weight:900; line-height:1; }
+  .score-label { font-size:16px; opacity:.7; margin-top:4px; }
+  .score-detail { font-size:20px; font-weight:700; margin-top:8px; }
+  .emotion-results { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-bottom:20px; }
+  .emotion-result-card { background:white; border-radius:14px; padding:14px 8px; text-align:center; box-shadow:0 2px 8px rgba(0,0,0,.06); }
+  .er-icon { font-size:28px; }
+  .er-name { font-size:11px; font-weight:700; margin-top:4px; }
+  .er-pct { font-size:18px; font-weight:900; margin-top:4px; }
+  .save-btn { width:100%; padding:18px; font-size:18px; font-weight:900; font-family:inherit; background:var(--primary); color:white; border:none; border-radius:16px; cursor:pointer; margin-bottom:12px; transition:background .2s; }
+  .save-btn:hover { background:#2D5986; }
+  .new-btn { width:100%; padding:16px; font-size:16px; font-weight:700; font-family:inherit; background:white; color:var(--muted); border:2px solid var(--border); border-radius:16px; cursor:pointer; }
+  .new-btn:hover { border-color:var(--primary); color:var(--primary); }
+
+  .toast { position:fixed; bottom:24px; left:50%; transform:translateX(-50%); background:#1C1917; color:white; padding:14px 24px; border-radius:12px; font-size:14px; font-weight:700; opacity:0; transition:opacity .3s; pointer-events:none; z-index:1000; white-space:nowrap; }
+  .toast.show { opacity:1; }
+
+  @media(max-width:480px){
+    .answers-grid { grid-template-columns:repeat(4,1fr); gap:6px; }
+    .answer-emoji { font-size:40px; }
+    .answer-btn { min-height:80px; }
+    .stimulus-zone { max-width:260px; }
+    .emotion-results { grid-template-columns:repeat(4,1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="toast" id="toast"></div>
+
+<!-- ACCUEIL -->
+<div class="screen active" id="screen-accueil">
+  <div class="accueil-card">
+    <div class="logo">🧠</div>
+    <div class="accueil-title">اختبار التعرف على المشاعر</div>
+    <div class="accueil-sub">Test de Reconnaissance des Émotions · PFE Gharb-Chrarda</div>
+    <div class="form-group">
+      <label class="form-label">Code participant</label>
+      <input class="form-input" id="inp-code" type="text" placeholder="ex: GH_001">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Âge</label>
+        <input class="form-input" id="inp-age" type="number" placeholder="65" min="60" max="100">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Genre</label>
+        <select class="form-input" id="inp-genre" style="appearance:auto;color:white;background:#2D5986">
+          <option value="" style="color:#333;background:white">—</option>
+          <option value="H" style="color:#333;background:white">ذكر — Homme</option>
+          <option value="F" style="color:#333;background:white">أنثى — Femme</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Douar / Village</label>
+      <input class="form-input" id="inp-village" type="text" placeholder="ex: Douar Oulad...">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Niveau scolaire</label>
+      <select class="form-input" id="inp-scol" style="appearance:auto;color:white;background:#2D5986">
+        <option value="analphabete" style="color:#333;background:white">بدون تعليم — Analphabète</option>
+        <option value="primaire" style="color:#333;background:white">ابتدائي — Primaire</option>
+        <option value="moyen" style="color:#333;background:white">إعدادي — Moyen</option>
+      </select>
+    </div>
+    <button class="btn-start" onclick="demarrer()">▶ بدء الاختبار — Commencer</button>
+  </div>
+</div>
+
+<!-- INSTRUCTIONS -->
+<div class="screen" id="screen-instructions">
+  <div class="instr-wrap">
+    <div class="instr-title">كيفاش كيمشي الاختبار؟</div>
+    <div class="instr-item">
+      <div class="instr-num">1</div>
+      <div><div class="instr-text">Vous allez voir des visages.</div><div class="instr-arabic">غادي تشوف وجوه ديال الناس</div></div>
+    </div>
+    <div class="instr-item">
+      <div class="instr-num">2</div>
+      <div><div class="instr-text">Chaque visage exprime une émotion.</div><div class="instr-arabic">كل وجه كيبيّن حالة معينة</div></div>
+    </div>
+    <div class="instr-item">
+      <div class="instr-num">3</div>
+      <div><div class="instr-text">Pointez l'emoji qui correspond.</div><div class="instr-arabic">شير على الوجه اللي كيشبه</div></div>
+    </div>
+    <div class="instr-item">
+      <div class="instr-num">4</div>
+      <div><div class="instr-text">Si vous ne savez pas → cliquez "Passer".</div><div class="instr-arabic">ما عرفتيش؟ دوز للجاية</div></div>
+    </div>
+    <button class="btn-next" onclick="lancerEntrainement()">▶ نبدأ — Commencer (3 essais)</button>
+  </div>
+</div>
+
+<!-- TEST -->
+<div class="screen" id="screen-test">
+  <div class="test-header">
+    <div>
+      <div class="test-progress-text" id="phase-label">Entraînement</div>
+      <div class="test-progress-num" id="progress-num">1 / 3</div>
+    </div>
+    <div class="progress-bar-wrap"><div class="progress-bar-fill" id="progress-fill" style="width:0%"></div></div>
+    <div class="phase-badge" id="phase-badge">🎓</div>
+  </div>
+
+  <div class="test-body">
+    <!-- Grand visage stimulus -->
+    <div class="stimulus-zone">
+      <div class="stimulus-placeholder" id="stimulus-placeholder">😊</div>
+      <img class="stimulus-img" id="stimulus-img" style="display:none" alt="Visage">
+    </div>
+
+    <!-- Timer -->
+    <div class="timer-row">
+      <div class="timer-bar-wrap"><div class="timer-bar-fill" id="timer-fill" style="width:100%"></div></div>
+      <div class="timer-label" id="timer-label">30s</div>
+    </div>
+
+    <!-- Grille émojis — sans texte, grands -->
+    <div class="answers-grid" id="answers-grid"></div>
+
+    <!-- Bouton passer -->
+    <button class="btn-passer" id="btn-passer" onclick="passerStimulus()">⏭ Passer — دوز</button>
+  </div>
+</div>
+
+<!-- FEEDBACK -->
+<div class="screen" id="screen-feedback" style="background:var(--bg)">
+  <div class="feedback-card">
+    <div class="feedback-icon" id="fb-icon">✅</div>
+    <div class="feedback-title" id="fb-title">مزيان!</div>
+    <div class="feedback-sub" id="fb-sub">Bonne réponse !</div>
+    <div class="feedback-correct-emotion" id="fb-emotion"></div>
+  </div>
+</div>
+
+<!-- RÉSULTATS -->
+<div class="screen" id="screen-resultats">
+  <div class="results-wrap">
+    <div class="results-title">📊 نتائج الاختبار</div>
+    <div class="results-sub">Session · <span id="res-participant"></span></div>
+    <div class="score-big">
+      <div class="score-pct" id="res-pct">—</div>
+      <div class="score-label">Taux de reconnaissance</div>
+      <div class="score-detail" id="res-detail"></div>
+    </div>
+    <div class="emotion-results" id="emotion-results"></div>
+    <div style="background:white;border-radius:14px;padding:14px 18px;margin-bottom:16px;font-size:14px;color:var(--muted);display:flex;justify-content:space-between;">
+      <span>⏱ Temps moyen</span><strong id="res-temps">—</strong>
+    </div>
+    <div style="background:white;border-radius:14px;padding:14px 18px;margin-bottom:20px;font-size:14px;color:var(--muted);display:flex;justify-content:space-between;">
+      <span>⏭ Stimuli passés</span><strong id="res-passes">—</strong>
+    </div>
+    <button class="save-btn" onclick="sauvegarder()">💾 Télécharger CSV</button>
+    <button class="new-btn" onclick="nouveauParticipant()">👤 Nouveau participant</button>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════
+// SONS (WebAudio — aucun fichier requis)
+// ══════════════════════════════════════
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let ctx = null;
+
+function getCtx() {
+  if (!ctx) ctx = new AudioCtx();
+  return ctx;
+}
+
+function jouerSon(type) {
+  try {
+    const ac = getCtx();
+    const osc = ac.createOscillator();
+    const gain = ac.createGain();
+    osc.connect(gain); gain.connect(ac.destination);
+
+    if (type === 'succes') {
+      // Deux notes montantes joyeuses
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(523, ac.currentTime);          // Do
+      osc.frequency.setValueAtTime(659, ac.currentTime + 0.12);   // Mi
+      osc.frequency.setValueAtTime(784, ac.currentTime + 0.24);   // Sol
+      gain.gain.setValueAtTime(0.25, ac.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.5);
+      osc.start(ac.currentTime); osc.stop(ac.currentTime + 0.5);
+    } else if (type === 'erreur') {
+      // Note grave descendante
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(300, ac.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(150, ac.currentTime + 0.3);
+      gain.gain.setValueAtTime(0.2, ac.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.3);
+      osc.start(ac.currentTime); osc.stop(ac.currentTime + 0.3);
+    } else if (type === 'passer') {
+      // Clic neutre
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(400, ac.currentTime);
+      gain.gain.setValueAtTime(0.1, ac.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.15);
+      osc.start(ac.currentTime); osc.stop(ac.currentTime + 0.15);
+    } else if (type === 'transition') {
+      // Fanfare courte
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(440, ac.currentTime);
+      osc.frequency.setValueAtTime(554, ac.currentTime + 0.1);
+      osc.frequency.setValueAtTime(659, ac.currentTime + 0.2);
+      osc.frequency.setValueAtTime(880, ac.currentTime + 0.3);
+      gain.gain.setValueAtTime(0.2, ac.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.55);
+      osc.start(ac.currentTime); osc.stop(ac.currentTime + 0.55);
+    }
+  } catch(e) { /* silencieux si AudioContext bloqué */ }
+}
+
+// ══════════════════════════════════════
+// DONNÉES
+// ══════════════════════════════════════
+const EMOTIONS = [
+  { id:'joie',      fr:'Joie',      ar:'فَرَح',   couleur:'#F59E0B', emoji:'😄' },
+  { id:'tristesse', fr:'Tristesse', ar:'حُزْن',   couleur:'#3B82F6', emoji:'😢' },
+  { id:'colere',    fr:'Colère',    ar:'غَضَب',   couleur:'#EF4444', emoji:'😠' },
+  { id:'peur',      fr:'Peur',      ar:'خَوْف',   couleur:'#8B5CF6', emoji:'😨' },
+  { id:'degout',    fr:'Dégoût',    ar:'اشمئزاز', couleur:'#10B981', emoji:'🤢' },
+  { id:'surprise',  fr:'Surprise',  ar:'مُفاجأة', couleur:'#F97316', emoji:'😲' },
+  { id:'neutre',    fr:'Neutre',    ar:'عادي',    couleur:'#6B7280', emoji:'😐' },
+];
+
+const STIMULI_TRAIN = [
+  { id:'train_01', emotion:'joie',      phase:'entrainement' },
+  { id:'train_02', emotion:'tristesse', phase:'entrainement' },
+  { id:'train_03', emotion:'colere',    phase:'entrainement' },
+];
+
+function genererStimuli() {
+  const e6 = EMOTIONS.filter(e => e.id !== 'neutre');
+  // 20 stimuli : 3 par émotion pour 4 émotions + 4 pour les 2 autres = exactement 20
+  const counts = [4, 4, 3, 3, 3, 3]; // total = 20
+  const arr = [];
+  e6.forEach((e, i) => {
+    for(let j=1; j<=counts[i]; j++)
+      arr.push({id:`${e.id}_${String(j).padStart(2,'0')}`, emotion:e.id, phase:'test'});
+  });
+  for(let i=arr.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [arr[i],arr[j]]=[arr[j],arr[i]]; }
+  return arr;
+}
+
+// ══════════════════════════════════════
+// ÉTAT
+// ══════════════════════════════════════
+let etat = { participant:{}, stimuli:[], index:0, reponses:[], tempsDebut:null, transitionFaite:false };
+let timerInterval = null;
+const TIMER_SEC = 30;
+
+// ══════════════════════════════════════
+// NAVIGATION
+// ══════════════════════════════════════
+function afficher(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function toast(msg, dur=2500) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), dur);
+}
+
+// ══════════════════════════════════════
+// DEEPFACE API
+// ══════════════════════════════════════
+const SERVEUR = 'http://localhost:5000';
+let deepfaceActif = false;
+
+async function demarrerDeepFace(pid) {
+  try {
+    const r = await fetch(`${SERVEUR}/start`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({participant_id: pid})
+    });
+    const d = await r.json();
+    deepfaceActif = true;
+    toast(d.deepface ? '🎥 DeepFace actif' : '🎥 Webcam active (simulation)', 3000);
+  } catch(e) { deepfaceActif = false; }
+}
+
+async function envoyerStimulus(sid, emotionCible, index) {
+  if (!deepfaceActif) return;
+  try {
+    await fetch(`${SERVEUR}/stimulus`, {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({stimulus_id:sid, emotion_cible:emotionCible, index})
+    });
+  } catch(e) {}
+}
+
+async function arreterDeepFace() {
+  if (!deepfaceActif) return;
+  try {
+    await fetch(`${SERVEUR}/stop`, {method:'POST'});
+    toast('💾 Données DeepFace sauvegardées', 3000);
+  } catch(e) {}
+}
+
+// ══════════════════════════════════════
+// DÉMARRAGE
+// ══════════════════════════════════════
+function demarrer() {
+  const code = document.getElementById('inp-code').value.trim();
+  const age  = document.getElementById('inp-age').value.trim();
+  if (!code) { toast('⚠️ Entrez un code participant'); return; }
+  if (!age || isNaN(age)) { toast('⚠️ Entrez un âge valide'); return; }
+  etat.participant = {
+    id: code, age: parseInt(age),
+    genre:     document.getElementById('inp-genre').value,
+    village:   document.getElementById('inp-village').value.trim(),
+    scolarite: document.getElementById('inp-scol').value,
+    date:      new Date().toISOString(),
+  };
+  demarrerDeepFace(code);
+  afficher('instructions');
+}
+
+function lancerEntrainement() {
+  etat.stimuli = [...STIMULI_TRAIN, ...genererStimuli()];
+  etat.index   = 0;
+  etat.reponses = [];
+  etat.transitionFaite = false;
+  afficher('test');
+  afficherStimulus();
+}
+
+// ══════════════════════════════════════
+// TIMER
+// ══════════════════════════════════════
+function demarrerTimer(stimulus) {
+  clearInterval(timerInterval);
+  let reste = TIMER_SEC;
+  majTimer(reste);
+
+  timerInterval = setInterval(() => {
+    reste--;
+    majTimer(reste);
+    if (reste <= 0) {
+      clearInterval(timerInterval);
+      // Temps écoulé = passer automatiquement
+      passerStimulus(true);
+    }
+  }, 1000);
+}
+
+function majTimer(reste) {
+  const fill  = document.getElementById('timer-fill');
+  const label = document.getElementById('timer-label');
+  if (!fill || !label) return;
+  const pct = (reste / TIMER_SEC) * 100;
+  fill.style.width = pct + '%';
+  // Couleur: vert → orange → rouge
+  fill.style.background = reste > 15 ? '#10B981' : reste > 7 ? '#F59E0B' : '#EF4444';
+  label.textContent = reste + 's';
+  label.style.color = reste > 7 ? 'var(--primary)' : '#EF4444';
+}
+
+function stopTimer() { clearInterval(timerInterval); }
+
+// ══════════════════════════════════════
+// STIMULUS
+// ══════════════════════════════════════
+function afficherStimulus() {
+  if (etat.index >= etat.stimuli.length) { stopTimer(); afficherResultats(); return; }
+
+  const s = etat.stimuli[etat.index];
+
+  // Transition entraînement → test (une seule fois)
+  if (s.phase === 'test' && !etat.transitionFaite) {
+    etat.transitionFaite = true;
+    stopTimer(); afficherTransition(); return;
+  }
+
+  const isTest = s.phase === 'test';
+  const idxPhase = etat.stimuli.slice(0,etat.index).filter(x=>x.phase===s.phase).length;
+  const totalPhase = etat.stimuli.filter(x=>x.phase===s.phase).length;
+
+  document.getElementById('phase-label').textContent  = isTest ? 'Test' : 'Entraînement';
+  document.getElementById('progress-num').textContent = `${idxPhase+1} / ${totalPhase}`;
+  document.getElementById('phase-badge').textContent  = isTest ? '📋 Test' : '🎓 Entraînement';
+  document.getElementById('progress-fill').style.width = `${(idxPhase+1)/totalPhase*100}%`;
+
+  // Bouton passer visible seulement en phase test
+  document.getElementById('btn-passer').style.display = isTest ? 'block' : 'none';
+
+  // Image
+  const img = document.getElementById('stimulus-img');
+  const ph  = document.getElementById('stimulus-placeholder');
+  const emo = EMOTIONS.find(e => e.id === s.emotion);
+  const testImg = new Image();
+  testImg.onload = () => { img.src = testImg.src; img.style.display='block'; ph.style.display='none'; };
+  testImg.onerror = () => { img.style.display='none'; ph.style.display='flex'; ph.textContent = emo.emoji; };
+  testImg.src = `stimuli/${s.id}.jpg`;
+
+  // Grille réponses — EMOJI GRAND, AUCUN TEXTE
+  const grid = document.getElementById('answers-grid');
+  grid.innerHTML = '';
+  EMOTIONS.forEach(e => {
+    const btn = document.createElement('div');
+    btn.className = 'answer-btn';
+    btn.style.setProperty('--btn-color', e.couleur);
+    btn.style.background = e.couleur + '18';
+
+    const face = document.createElement('div');
+    face.className = 'answer-emoji';
+    face.textContent = e.emoji;
+
+    const labelFr = document.createElement('div');
+    labelFr.style.cssText = 'font-size:11px;font-weight:900;color:#1C1917;text-align:center;line-height:1.2;margin-top:4px;';
+    labelFr.textContent = e.fr;
+
+    const labelAr = document.createElement('div');
+    labelAr.style.cssText = 'font-size:11px;color:#78716C;text-align:center;font-family:Tajawal,sans-serif;direction:rtl;line-height:1.2;';
+    labelAr.textContent = e.ar;
+
+    btn.appendChild(face);
+    btn.appendChild(labelFr);
+    btn.appendChild(labelAr);
+    btn.onclick = () => enregistrerReponse(e.id, s, btn);
+    grid.appendChild(btn);
+  });
+
+  etat.tempsDebut = Date.now();
+  demarrerTimer(s);
+  envoyerStimulus(s.id, s.emotion, etat.index);
+}
+
+// ══════════════════════════════════════
+// RÉPONSE
+// ══════════════════════════════════════
+function enregistrerReponse(reponse, stimulus, btnEl) {
+  stopTimer();
+  document.querySelectorAll('.answer-btn').forEach(b => { b.onclick=null; b.style.opacity='0.4'; });
+  btnEl.style.opacity = '1';
+  btnEl.classList.add('selected');
+
+  const tems    = Date.now() - etat.tempsDebut;
+  const correct = reponse === stimulus.emotion;
+
+  etat.reponses.push({
+    stimulus_id:   stimulus.id, phase: stimulus.phase,
+    emotion_cible: stimulus.emotion, reponse: reponse,
+    correct: correct, temps_ms: tems, passe: false,
+    participant_id: etat.participant.id,
+  });
+  etat.index++;
+
+  if (stimulus.phase === 'entrainement') {
+    if (correct) jouerSon('succes'); else jouerSon('erreur');
+    setTimeout(() => afficherFeedback(correct, stimulus.emotion), 250);
+  } else {
+    setTimeout(afficherStimulus, 300);
+  }
+}
+
+// ══════════════════════════════════════
+// PASSER
+// ══════════════════════════════════════
+function passerStimulus(auto=false) {
+  stopTimer();
+  document.querySelectorAll('.answer-btn').forEach(b => b.onclick=null);
+  const s = etat.stimuli[etat.index];
+  if (!s) return;
+
+  jouerSon('passer');
+  etat.reponses.push({
+    stimulus_id: s.id, phase: s.phase,
+    emotion_cible: s.emotion, reponse: auto ? 'TIMEOUT' : 'PASSE',
+    correct: false, temps_ms: Date.now()-etat.tempsDebut, passe: true,
+    participant_id: etat.participant.id,
+  });
+  etat.index++;
+  setTimeout(afficherStimulus, 200);
+}
+
+// ══════════════════════════════════════
+// FEEDBACK (entraînement)
+// ══════════════════════════════════════
+function afficherFeedback(correct, emotionCible) {
+  afficher('feedback');
+  const emo = EMOTIONS.find(e => e.id === emotionCible);
+  const fe  = document.getElementById('fb-emotion');
+
+  if (correct) {
+    document.getElementById('fb-icon').textContent  = '✅';
+    document.getElementById('fb-title').textContent = 'صح! مزيان!';
+    document.getElementById('fb-sub').textContent   = 'Bonne réponse !';
+    fe.style.display = 'none';
+    document.getElementById('screen-feedback').style.background = '#F0FDF4';
+  } else {
+    document.getElementById('fb-icon').textContent  = '❌';
+    document.getElementById('fb-title').textContent = 'ماشي هي';
+    document.getElementById('fb-sub').textContent   = 'La bonne réponse était :';
+    fe.style.display = 'block';
+    fe.style.background = emo.couleur+'22'; fe.style.color = emo.couleur;
+    fe.innerHTML = `<span style="font-size:48px">${emo.emoji}</span>`;
+    document.getElementById('screen-feedback').style.background = '#FFF1F2';
+  }
+  setTimeout(() => { afficher('test'); afficherStimulus(); }, 2200);
+}
+
+// ══════════════════════════════════════
+// TRANSITION
+// ══════════════════════════════════════
+function afficherTransition() {
+  afficher('feedback');
+  jouerSon('transition');
+  document.getElementById('fb-icon').textContent  = '🎉';
+  document.getElementById('fb-title').textContent = 'التدريب انتهى!';
+  document.getElementById('fb-sub').textContent   = 'Entraînement terminé ! Le vrai test commence.';
+  document.getElementById('fb-emotion').style.display = 'none';
+  document.getElementById('screen-feedback').style.background = '#EFF6FF';
+  setTimeout(() => { afficher('test'); afficherStimulus(); }, 2800);
+}
+
+// ══════════════════════════════════════
+// RÉSULTATS
+// ══════════════════════════════════════
+function afficherResultats() {
+  arreterDeepFace();
+  const test     = etat.reponses.filter(r => r.phase==='test');
+  const total    = test.length;
+  const passes   = test.filter(r => r.passe).length;
+  const repondus = test.filter(r => !r.passe);
+  const corrects = repondus.filter(r => r.correct).length;
+  const pct      = repondus.length ? Math.round(corrects/repondus.length*100) : 0;
+  const tMoyen   = repondus.length ? Math.round(repondus.reduce((a,r)=>a+r.temps_ms,0)/repondus.length) : 0;
+
+  document.getElementById('res-participant').textContent = etat.participant.id;
+  document.getElementById('res-pct').textContent         = pct + ' %';
+  document.getElementById('res-detail').textContent      = `${corrects} / ${repondus.length} réponses correctes`;
+  document.getElementById('res-temps').textContent       = tMoyen + ' ms';
+  document.getElementById('res-passes').textContent      = passes + ' / ' + total;
+
+  const container = document.getElementById('emotion-results');
+  container.innerHTML = '';
+  EMOTIONS.filter(e=>e.id!=='neutre').forEach(e => {
+    const sub = repondus.filter(r=>r.emotion_cible===e.id);
+    const ok  = sub.filter(r=>r.correct).length;
+    const p   = sub.length ? Math.round(ok/sub.length*100) : 0;
+    const c   = p>=70?'#10B981':p>=40?'#F59E0B':'#EF4444';
+    container.innerHTML += `<div class="emotion-result-card">
+      <div class="er-icon">${e.emoji}</div>
+      <div class="er-name">${e.fr}</div>
+      <div class="er-pct" style="color:${c}">${p}%</div>
+    </div>`;
+  });
+
+  afficher('resultats');
+}
+
+// ══════════════════════════════════════
+// SAUVEGARDE CSV
+// ══════════════════════════════════════
+function sauvegarder() {
+  const cols = ['stimulus_id','phase','emotion_cible','reponse','correct','passe','temps_ms','participant_id'];
+  let csv = '\uFEFF' + cols.join(',') + '\n';
+  etat.reponses.forEach(r => { csv += cols.map(c=>JSON.stringify(r[c]??'')).join(',') + '\n'; });
+  const meta = Object.entries(etat.participant).map(([k,v])=>`# ${k}: ${v}`).join('\n');
+  csv = meta + '\n' + csv;
+  const blob = new Blob([csv],{type:'text/csv;charset=utf-8;'});
+  const url  = URL.createObjectURL(blob);
+  const a    = document.createElement('a');
+  a.href = url; a.download = `FER_${etat.participant.id}_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click(); URL.revokeObjectURL(url);
+  toast('✅ CSV téléchargé !');
+}
+
+// ══════════════════════════════════════
+// NOUVEAU PARTICIPANT
+// ══════════════════════════════════════
+function nouveauParticipant() {
+  stopTimer();
+  etat = { participant:{}, stimuli:[], index:0, reponses:[], tempsDebut:null, transitionFaite:false };
+  document.getElementById('inp-code').value = '';
+  document.getElementById('inp-age').value  = '';
+  document.getElementById('inp-genre').value = '';
+  document.getElementById('inp-village').value = '';
+  afficher('accueil');
+}
+
+// ══════════════════════════════════════
+// SERVICE WORKER (PWA)
+// ══════════════════════════════════════
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js')
+      .then(() => console.log('✅ PWA installée'))
+      .catch(e => console.log('SW:', e));
+  });
+}
+</script>
+</body>
+</html>
